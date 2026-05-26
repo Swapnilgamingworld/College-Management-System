@@ -38,26 +38,38 @@ app.get('/', (req, res) => {
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/college-management';
 
-mongoose
-  .connect(MONGO_URI, {
+const connectDB = async () => {
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
+
+  await mongoose.connect(MONGO_URI, {
     useNewUrlParser: true,
     useUnifiedTopology: true,
-  })
-  .then(() => {
-    console.log('MongoDB connected. Starting server...');
-    console.log('Process PID:', process.pid);
-    const server = app.listen(PORT, '0.0.0.0', () => {
-      console.log(`Backend server running and listening on http://0.0.0.0:${PORT}`);
-    });
+  });
+};
 
-    server.on('error', (err) => {
-      console.error('Server error:', err && err.message ? err.message : err);
-      process.exit(1);
-    });
+connectDB()
+  .then(() => {
+    console.log('MongoDB connected.');
+
+    if (require.main === module) {
+      console.log('Starting local server...');
+      const server = app.listen(PORT, '0.0.0.0', () => {
+        console.log(`Backend server running and listening on http://0.0.0.0:${PORT}`);
+      });
+
+      server.on('error', (err) => {
+        console.error('Server error:', err && err.message ? err.message : err);
+        process.exit(1);
+      });
+    }
   })
   .catch((error) => {
     console.error('MongoDB connection failed:', error.message);
-    process.exit(1);
+    if (require.main === module) {
+      process.exit(1);
+    }
   });
 
 process.on('uncaughtException', (err) => {
@@ -68,3 +80,5 @@ process.on('uncaughtException', (err) => {
 process.on('unhandledRejection', (reason) => {
   console.error('Unhandled promise rejection:', reason);
 });
+
+module.exports = app;
